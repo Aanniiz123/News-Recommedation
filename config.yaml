@@ -1,0 +1,5 @@
+data_path: "data/clean.csv"
+app_name: "News Recommendation System"
+default_num_articles: 5
+news_api_key: "ac388aa03b9d430a88a1924e68e5e5f1"
+news_api_url: "https://newsapi.org/v2/everything"

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Recommendation System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📰 News Recommendation</h1>
+            <p>Enter a news snippet and we'll find the most relevant articles for you.</p>
+        </header>
+
+        <main>
+            <div class="input-section">
+                <textarea id="newsText" placeholder="Paste the news text here..."></textarea>
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="mode">Source:</label>
+                        <select id="mode">
+                            <option value="dataset">Dataset</option>
+                            <option value="live">Live News</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="numArticles">Articles to show:</label>
+                        <input type="number" id="numArticles" min="1" max="20" value="5">
+                    </div>
+                    <button id="recommendBtn">Get Recommendations</button>
+                </div>
+            </div>
+
+            <div id="resultsSection" class="results-section hidden">
+                <h2>Recommended Articles</h2>
+                <div id="recommendationsList"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('recommendBtn').addEventListener('click', async () => {
+            const text = document.getElementById('newsText').value;
+            const numArticles = document.getElementById('numArticles').value;
+            const mode = document.getElementById('mode').value;
+            const btn = document.getElementById('recommendBtn');
+            const resultsSection = document.getElementById('resultsSection');
+            const list = document.getElementById('recommendationsList');
+
+            if (!text) {
+                alert('Please enter some text!');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Searching...';
+            list.innerHTML = '';
+            resultsSection.classList.add('hidden');
+
+            try {
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, num_articles: numArticles, mode: mode })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                } else if (data.recommendations && data.recommendations.length > 0) {
+                    resultsSection.classList.remove('hidden');
+                    data.recommendations.forEach(rec => {
+                        const card = document.createElement('div');
+                        card.className = 'rec-card';
+                        card.innerHTML = `
+                            <div class="rec-header">
+                                <h3>${rec.title}</h3>
+                                <span class="score">${rec.score}% Match</span>
+                            </div>
+                            <p>${rec.summary}</p>
+                            <a href="${rec.link}" target="_blank" class="read-more">Read Article &rarr;</a>
+                        `;
+                        list.appendChild(card);
+                    });
+                } else {
+                    alert('No similar articles found.');
+                }
+            } catch (e) {
+                alert('An error occurred: ' + e);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Get Recommendations';
+            }
+        });
+    </script>
+</body>
+</html>
